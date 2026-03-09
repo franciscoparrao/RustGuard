@@ -1,0 +1,44 @@
+# RustGuard Configuration (Production)
+
+[scan]
+max_threads = 2
+max_file_size = 104857600  # 100 MB
+extensions = []
+exclusions = [
+    "C:\\Windows\\WinSxS",
+    "C:\\Windows\\Installer",
+]
+
+[database]
+signature_path = "data/signatures/hashes.sig"
+
+[quarantine]
+vault_path = "data/quarantine"
+auto_quarantine = false
+
+[logging]
+level = "warn"
+
+[yara]
+enabled = true
+rules_dir = "data/yara-rules"
+
+[heuristics]
+enabled = true
+threshold = 75
+
+[update]
+url = "https://signatures.rustguard.dev/hashes.txt"
+
+[ml]
+enabled = true
+model_path = "model.json"
+threshold = 0.60
+
+[watch]
+debounce_ms = 500
+recursive = true
+ignore_hidden = true
+
+[tray]
+auto_quarantine = false

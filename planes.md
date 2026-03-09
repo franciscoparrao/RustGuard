@@ -1010,3 +1010,165 @@
  8. "Update Signatures" → toast con resultado
  9. "Settings" → notepad abre rustguard.toml
  10. "Exit RustGuard" → proceso termina limpiamente
+
+  RustGuard Installer — Plan de Instalación Real
+
+ Contexto
+
+ RustGuard ya tiene CLI + System Tray GUI funcionando en la máquina de desarrollo. Para instalarlo en otro PC (ej. el de mamá) se necesita un instalador que empaquete todos los archivos necesarios, los coloque en la    
+ ubicación correcta, configure auto-start, y permita desinstalación limpia. Se usará Inno Setup 6 (ya instalado en C:\Program Files (x86)\Inno Setup 6\ISCC.exe).
+
+ Decisiones
+
+ - Per-user install a {localappdata}\RustGuard — no requiere admin/UAC
+ - Solo el tray se instala (el CLI es para desarrollo/avanzado)
+ - Auto-start vía registro HKCU\...\Run (ya implementado en autostart.rs)
+ - Inno Setup 6 como herramienta de creación del instalador (.iss → .exe)
+
+ Archivos a empaquetar en el instalador
+
+ ┌──────────────────────────┬─────────────────────────────────────────┬─────────────────────────────┬────────────────────────────────────┐
+ │         Archivo          │             Origen (build)              │      Destino (install)      │               Notas                │
+ ├──────────────────────────┼─────────────────────────────────────────┼─────────────────────────────┼────────────────────────────────────┤
+ │ rustguard-tray.exe       │ C:/rg-build2/release/rustguard-tray.exe │ {app}\rustguard-tray.exe    │ Binario principal                  │
+ ├──────────────────────────┼─────────────────────────────────────────┼─────────────────────────────┼────────────────────────────────────┤
+ │ rustguard.exe            │ C:/rg-build2/release/rustguard.exe      │ {app}\rustguard.exe         │ CLI (para rustguard update futuro) │
+ ├──────────────────────────┼─────────────────────────────────────────┼─────────────────────────────┼────────────────────────────────────┤
+ │ config/rustguard.toml    │ Nuevo archivo producción                │ {app}\config\rustguard.toml │ Config limpia para usuario final   │
+ ├──────────────────────────┼─────────────────────────────────────────┼─────────────────────────────┼────────────────────────────────────┤
+ │ model.json               │ model.json (proyecto raíz)              │ {app}\model.json            │ Modelo ML entrenado (~15MB)        │
+ ├──────────────────────────┼─────────────────────────────────────────┼─────────────────────────────┼────────────────────────────────────┤
+ │ data/yara-rules/*.yar    │ data/yara-rules/                        │ {app}\data\yara-rules\*.yar │ Reglas YARA                        │
+ ├──────────────────────────┼─────────────────────────────────────────┼─────────────────────────────┼────────────────────────────────────┤
+ │ data/quarantine/.gitkeep │ —                                       │ {app}\data\quarantine\      │ Dir vacío para cuarentena          │
+ └──────────────────────────┴─────────────────────────────────────────┴─────────────────────────────┴────────────────────────────────────┘
+
+ No se necesitan DLLs de mingw — el binario GNU es estáticamente enlazado.
+
+ Archivos nuevos a crear (3)
+
+ 1. installer/rustguard.iss — Script Inno Setup (~80 líneas)
+
+ [Setup]
+ AppName=RustGuard
+ AppVersion=0.1.0
+ DefaultDirName={localappdata}\RustGuard
+ PrivilegesRequired=lowest
+ OutputDir=..\installer\output
+ OutputBaseFilename=RustGuard-Setup-0.1.0
+ Compression=lzma2
+ SolidCompression=yes
+ DisableProgramGroupPage=yes
+ UninstallDisplayName=RustGuard Antivirus
+
+ [Files]
+ Source: "{#BuildDir}\release\rustguard-tray.exe"; DestDir: "{app}"; Flags: ignoreversion
+ Source: "{#BuildDir}\release\rustguard.exe"; DestDir: "{app}"; Flags: ignoreversion
+ Source: "{#SourceDir}\installer\config\rustguard.toml"; DestDir: "{app}\config"; Flags: ignoreversion
+ Source: "{#SourceDir}\model.json"; DestDir: "{app}"; Flags: ignoreversion
+ Source: "{#SourceDir}\data\yara-rules\*.yar"; DestDir: "{app}\data\yara-rules"; Flags: ignoreversion
+
+ [Dirs]
+ Name: "{app}\data\quarantine"
+ Name: "{app}\data\signatures"
+
+ [Icons]
+ Name: "{userstartmenu}\RustGuard"; Filename: "{app}\rustguard-tray.exe"
+
+ [Registry]
+ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "RustGuard"; ValueData: """{app}\rustguard-tray.exe"""; Flags: uninsdeletevalue
+
+ [Run]
+ Filename: "{app}\rustguard-tray.exe"; Description: "Launch RustGuard"; Flags: nowait postinstall skipifsilent
+
+ [UninstallRun]
+ Filename: "taskkill"; Parameters: "/F /IM rustguard-tray.exe"; Flags: runhidden; RunOnceId: "KillTray"
+
+ 2. installer/config/rustguard.toml — Config de producción (~20 líneas)
+
+ Config limpia para usuario final:
+ - watch_path omitido (auto-detecta Downloads)
+ - auto_quarantine = false (seguro por defecto)
+ - heuristics.threshold = 75
+ - ml.enabled = true, ml.threshold = 0.60
+ - model_path = "model.json" (relativo al exe)
+ - Paths de YARA/signatures relativos al exe
+
+ 3. installer/build.sh — Script de build completo (~25 líneas)
+
+ #!/bin/bash
+ # Build RustGuard release + create installer
+ set -e
+
+ export PATH="/c/Users/gran_/.cargo/bin:/c/Users/gran_/mingw64/bin:$PATH"
+ export CARGO_TARGET_DIR="C:/rg-build2"
+
+ # 1. Build release
+ cargo build --release -p rustguard-tray -p rustguard-cli
+
+ # 2. Run Inno Setup compiler
+ "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" \
+   "/DSourceDir=$(pwd)" \
+   "/DBuildDir=C:/rg-build2" \
+   installer/rustguard.iss
+
+ echo "Installer created: installer/output/RustGuard-Setup-0.1.0.exe"
+
+ Archivos a modificar (1)
+
+ 4. .gitignore
+
+ - Agregar installer/output/ (no commitear el .exe del instalador)
+
+ Config de producción vs desarrollo
+
+ ┌──────────────────────┬─────────────────────────────┬────────────────────────────────────────┐
+ │        Campo         │ Dev (config/rustguard.toml) │ Prod (installer/config/rustguard.toml) │
+ ├──────────────────────┼─────────────────────────────┼────────────────────────────────────────┤
+ │ signatures.path      │ data/signatures/hashes.sig  │ data/signatures/hashes.sig (relativo)  │
+ ├──────────────────────┼─────────────────────────────┼────────────────────────────────────────┤
+ │ yara.rules_dir       │ data/yara-rules             │ data/yara-rules (relativo)             │
+ ├──────────────────────┼─────────────────────────────┼────────────────────────────────────────┤
+ │ ml.model_path        │ model.json                  │ model.json (relativo)                  │
+ ├──────────────────────┼─────────────────────────────┼────────────────────────────────────────┤
+ │ ml.threshold         │ 0.60                        │ 0.60                                   │
+ ├──────────────────────┼─────────────────────────────┼────────────────────────────────────────┤
+ │ heuristics.threshold │ 75                          │ 75                                     │
+ ├──────────────────────┼─────────────────────────────┼────────────────────────────────────────┤
+ │ tray.watch_path      │ (no definido)               │ (no definido → auto Downloads)         │
+ ├──────────────────────┼─────────────────────────────┼────────────────────────────────────────┤
+ │ logging.level        │ info                        │ warn (menos ruido)                     │
+ └──────────────────────┴─────────────────────────────┴────────────────────────────────────────┘
+
+ Funciona porque main.rs:find_config() ya busca config relativa al exe.
+
+ Orden de implementación
+
+ 1. Crear directorio installer/ y installer/config/
+ 2. Escribir installer/config/rustguard.toml (config producción)
+ 3. Escribir installer/rustguard.iss (script Inno Setup)
+ 4. Escribir installer/build.sh (script build + installer)
+ 5. Agregar installer/output/ a .gitignore
+ 6. Build release: cargo build --release -p rustguard-tray -p rustguard-cli
+ 7. Compilar instalador: ejecutar ISCC.exe con el .iss
+ 8. Verificar: instalar en la misma máquina, verificar que todo funciona
+
+ Verificación
+
+ 1. installer/build.sh completa sin errores
+ 2. installer/output/RustGuard-Setup-0.1.0.exe existe (~20MB estimado)
+ 3. Ejecutar instalador → instala en %LOCALAPPDATA%\RustGuard
+ 4. Verificar archivos: exe, config, model.json, yara-rules, dirs vacíos
+ 5. RustGuard se lanza automáticamente post-instalación
+ 6. Icono verde en bandeja, menú funcional
+ 7. Cerrar sesión + iniciar sesión → auto-start funciona
+ 8. "Agregar o quitar programas" → RustGuard aparece, desinstalar funciona limpiamente
+ 9. Post-desinstalación: directorio eliminado, registro limpio
+
+ Edge Cases
+
+ - model.json no existe → build.sh falla con mensaje claro (el modelo debe existir antes de empaquetar)
+ - ISCC.exe no encontrado → build.sh falla (Inno Setup debe estar instalado)
+ - Tray ya corriendo al desinstalar → taskkill /F /IM rustguard-tray.exe en UninstallRun
+ - Reinstalación → Inno Setup maneja upgrade in-place automáticamente
+ - Sin firma de código → Windows SmartScreen puede mostrar warning en primer ejecución (aceptable para uso personal/familiar)

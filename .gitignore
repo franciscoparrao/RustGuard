@@ -7,3 +7,4 @@ data/signatures/*.sig
 model.json
 benign.csv
 config/rustguard-tray.log
+installer/output/
