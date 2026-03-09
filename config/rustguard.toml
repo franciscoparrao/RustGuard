@@ -1,0 +1,72 @@
+# RustGuard Configuration
+
+[scan]
+# Maximum threads for parallel scanning (0 = auto)
+max_threads = 2
+# Skip files larger than this (in bytes, 0 = no limit)
+max_file_size = 104857600  # 100 MB
+# File extensions to scan (empty = scan all)
+extensions = []
+# Directories to exclude from scanning
+exclusions = [
+    "C:\\Windows\\WinSxS",
+    "C:\\Windows\\Installer",
+]
+
+[database]
+# Path to the signature database file
+signature_path = "data/signatures/hashes.sig"
+
+[quarantine]
+# Path to the quarantine vault directory
+vault_path = "data/quarantine"
+# Automatically quarantine detected threats
+auto_quarantine = false
+
+[logging]
+# Log level: trace, debug, info, warn, error
+level = "info"
+
+[yara]
+# Enable YARA rule matching
+enabled = true
+# Directory containing .yar/.yara rule files
+rules_dir = "data/yara-rules"
+
+[heuristics]
+# Enable PE heuristic analysis
+enabled = true
+# Minimum score to flag as threat (50=Medium, 80=High, 120=Critical)
+threshold = 75
+
+[update]
+# Remote URL for signature updates
+url = "https://signatures.rustguard.dev/hashes.txt"
+# Ed25519 public key for verifying signature files (hex, 32 bytes)
+# Generate a keypair with: rustguard keygen
+# public_key = "your-public-key-hex-here"
+# Custom URL for the .sig file (default: <url>.sig)
+# signature_url = "https://signatures.rustguard.dev/hashes.txt.sig"
+
+[ml]
+# Enable ML-based PE classifier (Random Forest)
+enabled = true
+# Custom model file (JSON). Omit to use the built-in hand-tuned model.
+# Trained on 125K samples (System32 + EMBER 2018): accuracy=89.5%, F1=0.89
+model_path = "model.json"
+# Override model threshold (0.0-1.0). Higher = fewer false positives.
+threshold = 0.60
+
+[watch]
+# Debounce interval in milliseconds (avoid scanning same file multiple times)
+debounce_ms = 500
+# Watch subdirectories recursively
+recursive = true
+# Ignore hidden files (starting with '.')
+ignore_hidden = true
+
+[tray]
+# Directory to watch in real-time (default: %USERPROFILE%\Downloads)
+# watch_path = "C:\\Users\\YourName\\Downloads"
+# Automatically quarantine threats detected by the tray watcher
+auto_quarantine = false

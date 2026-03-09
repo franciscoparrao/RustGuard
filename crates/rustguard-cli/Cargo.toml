@@ -1,0 +1,21 @@
+[package]
+name = "rustguard-cli"
+version = "0.1.0"
+edition = "2021"
+description = "RustGuard CLI"
+
+[[bin]]
+name = "rustguard"
+path = "src/main.rs"
+
+[dependencies]
+rustguard-core = { path = "../rustguard-core" }
+clap = { version = "4", features = ["derive"] }
+indicatif = "0.17"
+console = "0.15"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+hex = "0.4"
+chrono = "0.4"
+ctrlc = "3.4"
+walkdir = "2"

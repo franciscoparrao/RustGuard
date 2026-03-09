@@ -1,0 +1,26 @@
+[package]
+name = "rustguard-tray"
+version = "0.1.0"
+edition = "2021"
+description = "RustGuard system tray GUI"
+
+[[bin]]
+name = "rustguard-tray"
+path = "src/main.rs"
+
+[dependencies]
+rustguard-core = { path = "../rustguard-core" }
+tray-icon = "0.21"
+winrt-notification = "0.5"
+rfd = "0.15"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+chrono = "0.4"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Foundation",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+] }

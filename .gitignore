@@ -1,0 +1,9 @@
+/target
+*.key
+data/quarantine/*
+!data/quarantine/.gitkeep
+data/ember/
+data/signatures/*.sig
+model.json
+benign.csv
+config/rustguard-tray.log
