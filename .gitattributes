@@ -1,0 +1,10 @@
+# Normaliza texto a LF en el repo y en la copia de trabajo (también en Windows)
+* text=auto eol=lf
+
+# Binarios: sin conversión ni diff de texto
+*.exe binary
+*.dll binary
+*.ico binary
+*.png binary
+*.sig binary
+*.key binary
