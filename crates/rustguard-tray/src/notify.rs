@@ -1,5 +1,5 @@
 use tracing::warn;
-use winrt_notification::{Duration, Sound, Toast};
+use tauri_winrt_notification::{Duration, Sound, Toast};
 
 const APP_NAME: &str = "RustGuard";
 

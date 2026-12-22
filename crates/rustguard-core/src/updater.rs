@@ -179,8 +179,11 @@ pub fn update_from_remote_verified(opts: &UpdateOptions) -> Result<UpdateResult>
 
 /// Generate a new ed25519 keypair. Returns (private_key_hex, public_key_hex).
 pub fn generate_keypair() -> (String, String) {
-    let mut rng = rand::thread_rng();
-    let signing_key = SigningKey::generate(&mut rng);
+    // ed25519-dalek 3 needs a rand_core 0.9+ RNG for `generate`; derive the key
+    // from 32 bytes of the OS-seeded CSPRNG instead (equivalent per RFC 8032).
+    let mut secret = [0u8; ed25519_dalek::SECRET_KEY_LENGTH];
+    rand::RngCore::fill_bytes(&mut rand::thread_rng(), &mut secret);
+    let signing_key = SigningKey::from_bytes(&secret);
     let verifying_key = signing_key.verifying_key();
 
     let private_hex = hex::encode(signing_key.to_bytes());

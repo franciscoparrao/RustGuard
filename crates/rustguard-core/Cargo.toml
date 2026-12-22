@@ -23,7 +23,7 @@ yara-x = "1.13"
 goblin = { version = "0.10", default-features = false, features = ["pe32", "pe64", "std"] }
 notify = "7"
 ureq = "3"
-ed25519-dalek = { version = "2", features = ["rand_core"] }
+ed25519-dalek = "3"
 base64 = "0.22"
 flate2 = "1"
 

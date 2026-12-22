@@ -11,7 +11,7 @@ path = "src/main.rs"
 [dependencies]
 rustguard-core = { path = "../rustguard-core" }
 tray-icon = "0.21"
-winrt-notification = "0.5"
+tauri-winrt-notification = "0.8"
 rfd = "0.15"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
